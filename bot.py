@@ -17,6 +17,8 @@ from telegram.ext import (
 TOKEN = os.environ["BOT_TOKEN"]
 ADMIN_ID = int(os.environ["ADMIN_ID"])
 CHANNEL_LINK = os.environ["CHANNEL_LINK"]
+PORT = int(os.environ.get("PORT", "10000"))
+RENDER_URL = os.environ["RENDER_EXTERNAL_URL"]
 
 DB = "users.db"
 
@@ -56,8 +58,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
         "👑 Welcome to Auto Request Accept Bot!\n\n"
         "आपका स्वागत है ❤️\n"
-        "हमारे चैनल का लिंक:\n"
-        f"{CHANNEL_LINK}"
+        f"हमारे चैनल का लिंक:\n{CHANNEL_LINK}"
     )
 
 
@@ -66,7 +67,6 @@ async def join_request(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     try:
         await req.approve()
-
         await context.bot.send_message(
             chat_id=req.user_chat_id,
             text=(
@@ -76,7 +76,6 @@ async def join_request(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 "हमारे बॉट में /start भी दबाएँ।"
             )
         )
-
     except Exception:
         logger.exception("Join request processing failed")
 
@@ -104,16 +103,15 @@ async def panel(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
     if query.data == "stats":
-        count = len(get_users())
         await query.message.reply_text(
-            f"👥 Total registered users: {count}"
+            f"👥 Total registered users: {len(get_users())}"
         )
 
     elif query.data == "broadcast":
         context.user_data["broadcast_mode"] = True
         await query.message.reply_text(
             "📢 अपना मैसेज भेजो।\n"
-            "यह सभी registered users को भेजा जाएगा।\n\n"
+            "यह सभी registered users को भेजा जाएगा।\n"
             "रद्द करने के लिए /cancel दबाओ।"
         )
 
@@ -142,8 +140,7 @@ async def broadcast(update: Update, context: ContextTypes.DEFAULT_TYPE):
             failed += 1
 
     await update.message.reply_text(
-        f"✅ Sent: {success}\n"
-        f"❌ Failed: {failed}"
+        f"✅ Sent: {success}\n❌ Failed: {failed}"
     )
 
 
@@ -160,16 +157,21 @@ def main():
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("admin", admin))
     app.add_handler(CommandHandler("cancel", cancel))
-
     app.add_handler(ChatJoinRequestHandler(join_request))
     app.add_handler(CallbackQueryHandler(panel))
-
     app.add_handler(
         MessageHandler(filters.TEXT & ~filters.COMMAND, broadcast)
     )
 
     print("GALI KA RAJA BOT STARTED!")
-    app.run_polling()
+
+    app.run_webhook(
+        listen="0.0.0.0",
+        port=PORT,
+        url_path=TOKEN,
+        webhook_url=f"{RENDER_URL}/{TOKEN}",
+        allowed_updates=Update.ALL_TYPES
+    )
 
 
 if __name__ == "__main__":
