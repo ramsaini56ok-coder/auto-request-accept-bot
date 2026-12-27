@@ -1,47 +1,176 @@
 
 import os
 import logging
-from telegram import Update
+import sqlite3
+
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import (
     Application,
     CommandHandler,
     ChatJoinRequestHandler,
-    ContextTypes
+    CallbackQueryHandler,
+    MessageHandler,
+    ContextTypes,
+    filters
 )
 
 TOKEN = os.environ["BOT_TOKEN"]
-CHANNEL_LINK = os.environ.get(
-    "CHANNEL_LINK", "https://t.me/yourchannel"
-)
+ADMIN_ID = int(os.environ["ADMIN_ID"])
+CHANNEL_LINK = os.environ["CHANNEL_LINK"]
+
+DB = "users.db"
 
 logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+
+def init_db():
+    with sqlite3.connect(DB) as con:
+        con.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                user_id INTEGER PRIMARY KEY
+            )
+        """)
+
+
+def save_user(user_id):
+    with sqlite3.connect(DB) as con:
+        con.execute(
+            "INSERT OR IGNORE INTO users VALUES (?)",
+            (user_id,)
+        )
+
+
+def get_users():
+    with sqlite3.connect(DB) as con:
+        return [
+            row[0] for row in
+            con.execute("SELECT user_id FROM users").fetchall()
+        ]
+
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user = update.effective_user
+    save_user(user.id)
+
     await update.message.reply_text(
-        "👑 Welcome to Auto Request Accept Bot!"
+        "👑 Welcome to Auto Request Accept Bot!\n\n"
+        "आपका स्वागत है ❤️\n"
+        "हमारे चैनल का लिंक:\n"
+        f"{CHANNEL_LINK}"
     )
+
 
 async def join_request(update: Update, context: ContextTypes.DEFAULT_TYPE):
     req = update.chat_join_request
 
     try:
         await req.approve()
+
         await context.bot.send_message(
             chat_id=req.user_chat_id,
             text=(
                 "🎉 Welcome to GALI KA RAJA!\n\n"
                 "हमारे चैनल से जुड़ने के लिए धन्यवाद ❤️\n\n"
-                f"🔗 Channel: {CHANNEL_LINK}"
+                f"🔗 Channel: {CHANNEL_LINK}\n\n"
+                "हमारे बॉट में /start भी दबाएँ।"
             )
         )
+
     except Exception:
-        logging.exception("Join request processing failed")
+        logger.exception("Join request processing failed")
+
+
+async def admin(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if update.effective_user.id != ADMIN_ID:
+        return
+
+    keyboard = [
+        [InlineKeyboardButton("👥 Total Users", callback_data="stats")],
+        [InlineKeyboardButton("📢 Broadcast", callback_data="broadcast")],
+    ]
+
+    await update.message.reply_text(
+        "👑 GALI KA RAJA ADMIN PANEL",
+        reply_markup=InlineKeyboardMarkup(keyboard)
+    )
+
+
+async def panel(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+
+    if query.from_user.id != ADMIN_ID:
+        return
+
+    if query.data == "stats":
+        count = len(get_users())
+        await query.message.reply_text(
+            f"👥 Total registered users: {count}"
+        )
+
+    elif query.data == "broadcast":
+        context.user_data["broadcast_mode"] = True
+        await query.message.reply_text(
+            "📢 अपना मैसेज भेजो।\n"
+            "यह सभी registered users को भेजा जाएगा।\n\n"
+            "रद्द करने के लिए /cancel दबाओ।"
+        )
+
+
+async def broadcast(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if update.effective_user.id != ADMIN_ID:
+        return
+
+    if not context.user_data.get("broadcast_mode"):
+        return
+
+    context.user_data["broadcast_mode"] = False
+    message = update.message.text
+
+    success = 0
+    failed = 0
+
+    for user_id in get_users():
+        try:
+            await context.bot.send_message(
+                chat_id=user_id,
+                text=message
+            )
+            success += 1
+        except Exception:
+            failed += 1
+
+    await update.message.reply_text(
+        f"✅ Sent: {success}\n"
+        f"❌ Failed: {failed}"
+    )
+
+
+async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    context.user_data["broadcast_mode"] = False
+    await update.message.reply_text("Broadcast cancelled.")
+
 
 def main():
+    init_db()
+
     app = Application.builder().token(TOKEN).build()
+
     app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("admin", admin))
+    app.add_handler(CommandHandler("cancel", cancel))
+
     app.add_handler(ChatJoinRequestHandler(join_request))
+    app.add_handler(CallbackQueryHandler(panel))
+
+    app.add_handler(
+        MessageHandler(filters.TEXT & ~filters.COMMAND, broadcast)
+    )
+
+    print("GALI KA RAJA BOT STARTED!")
     app.run_polling()
+
 
 if __name__ == "__main__":
     main()
