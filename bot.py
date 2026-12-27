@@ -77,7 +77,7 @@ async def join_request(update: Update, context: ContextTypes.DEFAULT_TYPE):
             [
                 InlineKeyboardButton(
                     "🚀 START BOT",
-                    url="https://t.me/VIPBHAI1BOT?start=joined"
+                    url="https://t.me/AutooRequestEarnBot?start=joined"
                 )
             ]
         ]
