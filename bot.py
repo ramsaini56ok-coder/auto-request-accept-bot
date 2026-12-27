@@ -65,22 +65,27 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
 
 
+
 async def join_request(update: Update, context: ContextTypes.DEFAULT_TYPE):
     req = update.chat_join_request
 
     try:
         await req.approve()
+
         await context.bot.send_message(
             chat_id=req.user_chat_id,
             text=(
-                "🎉 Welcome to GALI KA RAJA!\n\n"
-                "हमारे चैनल से जुड़ने के लिए धन्यवाद ❤️\n\n"
-                f"🔗 Channel: {CHANNEL_LINK}\n\n"
-                "हमारे बॉट में /start भी दबाएँ।"
+                "🎉 Welcome to BOSS 👑\n\n"
+                "🎁 Free Membership के लिए हमारे दूसरे चैनल को Join करो।\n\n"
+                "🔥 यहाँ मैंने एक जोड़ी भी डाली है।\n\n"
+                "👇 Join करने के लिए नीचे लिंक है\n\n"
+                "https://t.me/+--McyEF5ohA2MmI1"
             )
         )
+
     except Exception:
         logger.exception("Join request processing failed")
+
 
 
 async def admin(update: Update, context: ContextTypes.DEFAULT_TYPE):
