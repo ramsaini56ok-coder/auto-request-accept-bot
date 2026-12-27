@@ -51,14 +51,17 @@ def get_users():
         ]
 
 
+
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
     save_user(user.id)
 
     await update.message.reply_text(
-        "👑 Welcome to Auto Request Accept Bot!\n\n"
-        "आपका स्वागत है ❤️\n"
-        f"हमारे चैनल का लिंक:\n{CHANNEL_LINK}"
+        "👑 क्या आप भी एक महीने में ₹8,000 तक कमाना चाहते हैं?\n\n"
+        "🔥 इस बॉट को अपने Telegram चैनल पर Admin बनाइए।\n\n"
+        "🤖 यह बॉट आपके चैनल की Join Requests ऑटोमैटिक Accept करेगा।\n\n"
+        "💰 अपने चैनल से कमाई करने का मौका पाएँ।\n\n"
+        "📢 कमाई और पैसे निकालने की शर्तें लागू होंगी।"
     )
 
 
