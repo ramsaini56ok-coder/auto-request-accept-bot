@@ -66,11 +66,21 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 
+
 async def join_request(update: Update, context: ContextTypes.DEFAULT_TYPE):
     req = update.chat_join_request
 
     try:
         await req.approve()
+
+        keyboard = [
+            [
+                InlineKeyboardButton(
+                    "🚀 START BOT",
+                    url="https://t.me/VIPBHAI1BOT?start=joined"
+                )
+            ]
+        ]
 
         await context.bot.send_message(
             chat_id=req.user_chat_id,
@@ -80,7 +90,8 @@ async def join_request(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 "🔥 यहाँ मैंने एक जोड़ी भी डाली है।\n\n"
                 "👇 Join करने के लिए नीचे लिंक है\n\n"
                 "https://t.me/+--McyEF5ohA2MmI1"
-            )
+            ),
+            reply_markup=InlineKeyboardMarkup(keyboard)
         )
 
     except Exception:
